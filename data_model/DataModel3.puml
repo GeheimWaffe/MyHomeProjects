@@ -1,0 +1,155 @@
+@startuml
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+hide circle
+
+entity "Utilisateur" as utilisateur {
+  * id_utilisateur : UUID / PK
+  --
+  * nom : VARCHAR
+  * email : VARCHAR
+    ref_compte_app : VARCHAR <<nullable>>
+}
+
+entity "Projet" as projet {
+  * id_projet : UUID / PK
+  --
+  * id_utilisateur : UUID <<FK>>
+  * nom : VARCHAR
+    description : TEXT <<nullable>>
+  * echeance_annee : SMALLINT
+    echeance_trimestre : TINYINT <<nullable>>
+    echeance_mois : TINYINT <<nullable>>
+    echeance_jour : TINYINT <<nullable>>
+  * cree_le : TIMESTAMP
+}
+
+entity "Devis" as devis {
+  * id_devis : UUID / PK
+  --
+  * id_projet : UUID <<FK>>
+    id_devis_precedent : UUID <<FK, nullable>>
+  * nature : VARCHAR <<'estimation' | 'devis'>>
+    entreprise : VARCHAR <<nullable>>
+  * taux_tva : DECIMAL(5,2)
+  * libelle : VARCHAR
+    numero_identification : VARCHAR <<nullable>>
+  * version : INT <<default 1>>
+    date_emission : DATE <<nullable>>
+  * cree_le : TIMESTAMP
+}
+
+entity "Poste" as poste {
+  * id_poste : UUID / PK
+  --
+  * id_devis : UUID <<FK>>
+  * libelle : VARCHAR
+  * montant_ht : DECIMAL(12,2)
+    type_poste : VARCHAR <<'prestation' | 'option' | 'remise' | 'frais'>>
+    groupe_variante : VARCHAR <<nullable>>
+    cle_substitution : VARCHAR <<nullable>>
+    tag_1 : VARCHAR <<nullable>>
+    tag_2 : VARCHAR <<nullable>>
+    tag_3 : VARCHAR <<nullable>>
+}
+
+entity "Echeance" as echeance {
+  * id_echeance : UUID / PK
+  --
+  * id_devis : UUID <<FK>>
+  * libelle : VARCHAR <<acompte, avancement, solde...>>
+  * montant_ht : DECIMAL(12,2)
+  * date_prevue : DATE
+}
+
+entity "Scenario" as scenario {
+  * id_scenario : UUID / PK
+  --
+  * id_projet : UUID <<FK>>
+  * libelle : VARCHAR
+    description : TEXT <<nullable>>
+  * cree_le : TIMESTAMP
+}
+
+entity "ScenarioPoste" as scenario_poste {
+  * id_scenario : UUID <<FK, PK>>
+  * id_poste : UUID <<FK, PK>>
+  --
+    quantite : DECIMAL(10,2) <<default 1>>
+    montant_override_ht : DECIMAL(12,2) <<nullable>>
+}
+
+entity "Financement" as financement {
+  * id_financement : UUID / PK
+  --
+  * id_projet : UUID <<FK>>
+  * libelle : VARCHAR
+    description : TEXT <<nullable>>
+  * budget : DECIMAL(12,2)
+    horizon : VARCHAR <<nullable>>
+    date_disponibilite : DATE <<nullable>>
+  * cree_le : TIMESTAMP
+}
+
+entity "ScenarioFinancement" as scenario_financement {
+  * id_scenario : UUID <<FK, PK>>
+  * id_financement : UUID <<FK, PK>>
+  --
+    montant_alloue : DECIMAL(12,2) <<nullable>>
+}
+
+entity "Evenement" as evenement {
+  * id_evenement : UUID / PK
+  --
+  * entite_type : VARCHAR <<'projet' | 'devis' | 'echeance' | 'financement' | 'scenario'>>
+  * entite_id : UUID <<polymorphe, pas de FK>>
+  * etat : VARCHAR
+  * date_effet : DATE <<quand ça s'est réellement passé>>
+  * saisi_le : TIMESTAMP <<quand c'est saisi dans l'app>>
+    commentaire : TEXT <<nullable>>
+}
+
+utilisateur ||--o{ projet : "porte"
+projet ||--o{ devis : "reçoit"
+projet ||--o{ financement : "mobilise"
+projet ||--o{ scenario : "structure"
+devis ||--o{ poste : "regroupe"
+devis ||--o{ echeance : "se paie en"
+devis |o--o| devis : "révise"
+scenario ||--o{ scenario_poste : "sélectionne"
+poste ||--o{ scenario_poste : "est inclus dans"
+scenario ||--o{ scenario_financement : "affecte"
+financement ||--o{ scenario_financement : "finance"
+
+note bottom of evenement
+  **Table append-only** : jamais d'UPDATE ni de DELETE.
+  Une erreur se corrige par un nouvel événement.
+  Statut courant = dernier événement, trié par
+  date_effet, puis saisi_le, puis id_evenement.
+
+  **États par entité_type**
+  projet      : clos | rouvert | archive
+  devis       : recu | accepte | refuse | annule
+  echeance    : payee
+  financement : recu
+  scenario    : retenu | abandonne
+end note
+
+note right of devis
+  **Statuts calculés (aucun champ statut en base)**
+  - actif : pas de révision plus récente
+    (aucun devis dont id_devis_precedent = ce devis)
+    et pas d'événement 'annule'
+  - Une estimation est remplacée poste par poste
+    par un devis accepté de même cle_substitution
+  - Une nouvelle version = une nouvelle ligne Devis
+end note
+
+note right of echeance
+  **Statut calculé**
+  - payee : événement 'payee' existant
+  - en retard : date_prevue dépassée, pas payée
+  - prevue : sinon
+  Taux de TVA hérité du Devis parent
+end note
+@enduml

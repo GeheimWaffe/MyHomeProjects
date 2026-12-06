@@ -1,0 +1,100 @@
+@startuml
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+hide circle
+
+entity "Utilisateur" as utilisateur {
+  * id_utilisateur : UUID / PK
+  --
+  * nom : VARCHAR
+  * email : VARCHAR
+    ref_compte_app : VARCHAR <<nullable>>
+}
+
+entity "Projet" as projet {
+  * id_projet : UUID / PK
+  --
+  * id_utilisateur : UUID <<FK>>
+  * nom : VARCHAR
+    description : TEXT <<nullable>>
+  * echeance_annee : SMALLINT
+    echeance_trimestre : TINYINT <<nullable>>
+    echeance_mois : TINYINT <<nullable>>
+    echeance_jour : TINYINT <<nullable>>
+}
+
+entity "Devis" as devis {
+  * id_devis : UUID / PK
+  --
+  * id_projet : UUID <<FK>>
+  * nature : VARCHAR <<'estimation' | 'devis'>>
+    entreprise : VARCHAR <<nullable>>
+  * taux_tva : DECIMAL(5,2)
+  * libelle : VARCHAR
+    numero_identification : VARCHAR <<nullable>>
+    version : INT <<default 1>>
+    est_actif : BOOLEAN <<default true>>
+    date_emission : DATE <<nullable>>
+    date_validation : DATE <<nullable>>
+    date_paiement : DATE <<nullable>>
+}
+
+entity "Poste" as poste {
+  * id_poste : UUID / PK
+  --
+  * id_devis : UUID <<FK>>
+  * libelle : VARCHAR
+  * montant_ht : DECIMAL(12,2)
+    type_poste : VARCHAR <<'prestation' | 'option' | 'remise' | 'frais'>>
+    groupe_variante : VARCHAR <<nullable>>
+    cle_substitution : VARCHAR <<nullable>>
+    tag_1 : VARCHAR <<nullable>>
+    tag_2 : VARCHAR <<nullable>>
+    tag_3 : VARCHAR <<nullable>>
+}
+
+entity "Scenario" as scenario {
+  * id_scenario : UUID / PK
+  --
+  * id_projet : UUID <<FK>>
+  * libelle : VARCHAR
+    description : TEXT <<nullable>>
+}
+
+entity "ScenarioPoste" as scenario_poste {
+  * id_scenario : UUID <<FK, PK>>
+  * id_poste : UUID <<FK, PK>>
+  --
+    quantite : DECIMAL(10,2) <<default 1>>
+    montant_override_ht : DECIMAL(12,2) <<nullable>>
+}
+
+entity "Financement" as financement {
+  * id_financement : UUID / PK
+  --
+  * id_projet : UUID <<FK>>
+  * libelle : VARCHAR
+    description : TEXT <<nullable>>
+  * budget : DECIMAL(12,2)
+    horizon : VARCHAR <<nullable>>
+    date_disponibilite : DATE <<nullable>>
+}
+
+entity "ScenarioFinancement" as scenario_financement {
+  * id_scenario : UUID <<FK, PK>>
+  * id_financement : UUID <<FK, PK>>
+  --
+    montant_alloue : DECIMAL(12,2) <<nullable>>
+}
+
+utilisateur ||--o{ projet : "porte"
+projet ||--o{ devis : "reçoit"
+projet ||--o{ financement : "mobilise"
+projet ||--o{ scenario : "structure"
+devis ||--o{ poste : "regroupe"
+scenario ||--o{ scenario_poste : "sélectionne"
+poste ||--o{ scenario_poste : "est inclus dans"
+scenario ||--o{ scenario_financement : "affecte"
+financement ||--o{ scenario_financement : "finance"
+
+@enduml

@@ -1,0 +1,91 @@
+@startuml
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+hide circle
+' hello
+
+
+entity "Utilisateur" as utilisateur {
+  * id_utilisateur : UUID / PK
+  --
+  * nom : VARCHAR
+  * email : VARCHAR
+    ref_compte_app : VARCHAR <<nullable>>
+}
+
+entity "Projet" as projet {
+  * id_projet : UUID / PK
+  --
+  * id_utilisateur : UUID <<FK>>
+  * nom : VARCHAR
+    description : TEXT <<nullable>>
+  * echeance_annee : SMALLINT
+    echeance_trimestre : TINYINT <<nullable>>
+    echeance_mois : TINYINT <<nullable>>
+    echeance_jour : TINYINT <<nullable>>
+}
+
+entity "Devis" as devis {
+  * id_devis : UUID / PK
+  --
+  * id_projet : UUID <<FK>>
+  * entreprise : VARCHAR
+  * taux_tva : DECIMAL(5,2)
+  * date_devis : DATE
+  * libelle : VARCHAR
+    numero_identification : VARCHAR <<nullable>>
+}
+
+entity "Poste" as poste {
+  * id_poste : UUID / PK
+  --
+  * id_devis : UUID <<FK>>
+  * libelle : VARCHAR
+  * quantite : INTEGER
+  * PU : DECIMAL(12,2)
+  * montant : DECIMAL(12,2)
+    tag_1 : VARCHAR <<nullable>>
+    tag_2 : VARCHAR <<nullable>>
+    tag_3 : VARCHAR <<nullable>>
+}
+
+entity "Scenario" as scenario {
+  * id_scenario : UUID / PK
+  --
+  * libelle : VARCHAR
+    description : TEXT <<nullable>>
+}
+
+entity "ScenarioPoste" as scenario_poste {
+  * id_scenario : UUID <<FK, PK>>
+  * id_poste : UUID <<FK, PK>>
+  --
+    quantite : DECIMAL(10,2) <<default 1>>
+    montant_override : DECIMAL(12,2) <<nullable>>
+}
+
+entity "Financement" as financement {
+  * id_financement : UUID / PK
+  --
+  * libelle : VARCHAR
+    description : TEXT <<nullable>>
+  * budget : DECIMAL(12,2)
+}
+
+entity "ScenarioFinancement" as scenario_financement {
+  * id_scenario : UUID <<FK, PK>>
+  * id_financement : UUID <<FK, PK>>
+  --
+}
+
+utilisateur ||--o{ projet : "porte"
+projet ||--o{ devis : "reçoit"
+projet ||--o{ financement : "mobilise"
+projet ||--o{ scenario : "structure"
+devis ||--o{ poste : "regroupe"
+scenario ||--o{ scenario_poste : "sélectionne"
+poste ||--o{ scenario_poste : "est inclus dans"
+scenario ||--o{ scenario_financement : "mobilise"
+financement ||--o{ scenario_financement : "finance"
+
+@enduml
