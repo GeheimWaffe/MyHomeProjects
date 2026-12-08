@@ -11,7 +11,7 @@
 - [ ] Je peux saisir un **montant HT** (optionnel) et un **taux de TVA** (valeur par défaut modifiable). Le HT et le TTC de chaque estimation sont affichés.
 - [ ] Une estimation sans montant est affichée « **non chiffrée** ».
 - [ ] Tant qu'une estimation n'est pas chiffrée, je peux renseigner son montant **une seule fois**. Ensuite il ne change plus (RG-05).
-- [ ] Les estimations d'un lot sont listées par date de création.
+  - [ ] Les estimations d'un lot sont listées par date de création.
 - [ ] Je peux **supprimer** une estimation tant qu'elle n'est chargée dans aucun scénario.
 
 **Notes**
