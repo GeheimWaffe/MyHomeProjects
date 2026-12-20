@@ -1,4 +1,4 @@
-## US-08 : Consulter la synthèse de trésorerie d'un projet
+# US-08 : Consulter la synthèse de trésorerie d'un projet
 
 > **En tant que** membre du foyer, **je veux** voir, mois par mois, l'argent qui sort selon un scénario et l'argent disponible grâce aux financements, **afin de** savoir si je peux payer les travaux et à quel moment je risque d'être à découvert.
 
@@ -17,26 +17,16 @@
 - [ ] Les mois à découvert sont visibles en **rouge** sur la courbe et dans le tableau.
 - [ ] Un **tableau mensuel** détaille : mois, entrées, sorties, solde cumulé.
 - [ ] Quatre **chiffres clés** sont affichés : total à payer TTC, total financé, solde final, creux maximal.
-- [ ] Si des lots sont « non couverts » ou des estimations « non chiffrées », la synthèse est signalée **partielle**, avec la liste de ce qui manque. Un feu vert sur données partielles n'est jamais présenté comme définitif.
+- [ ] Si des lots sont « **non couverts** » ou si des estimations sont « **non chiffrées** » (leurs échéances sont alors non calculables), la synthèse est signalée **partielle**, avec la liste de ce qui manque. Un feu vert sur données partielles n'est jamais présenté comme définitif.
 - [ ] Sans financement, la courbe est rouge dès le premier paiement, avec un message qui m'invite à déclarer mes financements.
 - [ ] Sans aucun paiement dans le scénario, la synthèse l'indique et n'affiche aucun feu.
 
 **Notes**
 
-- Tous les flux sont en **TTC** : c'est l'argent qui sort réellement (RG-14).
+- Tous les flux sont en **TTC** (RG-14).
 - Le calcul se fait **par mois** : à l'intérieur d'un même mois, entrées et sorties se compensent. Les dates précises au jour sont ramenées à leur mois (RG-13).
 - Les chiffres d'un scénario non préférentiel sont une **hypothèse** : ils ne se mélangent jamais avec l'argent engagé ni décaissé (RG-08).
-- Aucune donnée n'est stockée : la synthèse est une pure fonction du scénario, des échéances et des versements.
-- Hors périmètre : suivi de l'argent réellement versé ou payé, comparaison de plusieurs scénarios côte à côte, remboursements de prêt, marge pour imprévus, export.
-
-**Règles de gestion à ajouter**
-
-| ID | Règle |
-|----|-------|
-| RG-13 | Les entrées et sorties sont agrégées **par mois**, à la fin de la période (RG-01). Un **découvert** est un solde cumulé négatif à la fin d'un mois. |
-| RG-14 | Les flux de trésorerie sont exprimés en **TTC**. |
-
-**Impacts sur le modèle de données**
-
-- **Aucune nouvelle table.** La synthèse s'appuie sur `ScenarioLot`, `Echeance`, `Versement` et `Evenement` (pour retrouver le scénario préférentiel).
-- Le calcul vit dans la couche logique (fonction pure, sans accès à la base ni à l'interface), ce qui la rend testable seule : scénario sans financement, découvert en milieu de projet, versement postérieur au dernier paiement, devis sans plan.
+- La synthèse reflète les plans de paiement et les financements **tels qu'ils sont à l'ouverture** : modifier un plan ou un versement la fait évoluer, même pour un scénario préférentiel verrouillé (US-05).
+- Aucune donnée n'est stockée : la synthèse est une **pure fonction** du scénario, des échéances et des versements. Elle vit dans la couche logique, sans accès à la base ni à l'interface, ce qui la rend testable seule.
+- Cas à couvrir par des tests : scénario sans financement, découvert en milieu de projet, versement postérieur au dernier paiement, devis sans plan, estimation non chiffrée, scénario sans aucun paiement.
+- Hors périmètre : suivi de l'argent réellement versé ou payé, comparaison de plusieurs scénarios côte à côte, remboursements de prêt, marge pour imprévus (backlog), export.

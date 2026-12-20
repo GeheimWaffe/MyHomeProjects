@@ -2,8 +2,6 @@
 skinparam classAttributeIconSize 0
 skinparam shadowing false
 hide circle
-' hello
-
 
 entity "Utilisateur" as utilisateur {
   * id_utilisateur : UUID / PK
@@ -19,21 +17,35 @@ entity "Projet" as projet {
   * id_utilisateur : UUID <<FK>>
   * nom : VARCHAR
     description : TEXT <<nullable>>
-  * echeance_annee : SMALLINT
-    echeance_trimestre : TINYINT <<nullable>>
-    echeance_mois : TINYINT <<nullable>>
-    echeance_jour : TINYINT <<nullable>>
+  * fin_travaux_annee : SMALLINT
+    fin_travaux_trimestre : TINYINT <<nullable>>
+    fin_travaux_mois : TINYINT <<nullable>>
+    fin_travaux_jour : TINYINT <<nullable>>
+  * cree_le : TIMESTAMP
+}
+
+entity "Lot" as lot {
+  * id_lot : UUID / PK
+  --
+  * id_projet : UUID <<FK>>
+  * libelle : VARCHAR
+    description : TEXT <<nullable>>
+  * cree_le : TIMESTAMP
 }
 
 entity "Devis" as devis {
   * id_devis : UUID / PK
   --
-  * id_projet : UUID <<FK>>
-  * entreprise : VARCHAR
-  * taux_tva : DECIMAL(5,2)
-  * date_devis : DATE
-  * libelle : VARCHAR
+  * id_lot : UUID <<FK>>
+    id_devis_precedent : UUID <<FK, nullable>>
+  * nature : VARCHAR <<'estimation' | 'devis'>>
+    cle_estimation : VARCHAR <<nullable>>
+    entreprise : VARCHAR <<nullable>>
     numero_identification : VARCHAR <<nullable>>
+    date_emission : DATE <<nullable>>
+    commentaire : TEXT <<nullable>>
+  * version : INT <<default 1>>
+  * cree_le : TIMESTAMP
 }
 
 entity "Poste" as poste {
@@ -41,51 +53,185 @@ entity "Poste" as poste {
   --
   * id_devis : UUID <<FK>>
   * libelle : VARCHAR
-  * quantite : INTEGER
-  * PU : DECIMAL(12,2)
-  * montant : DECIMAL(12,2)
-    tag_1 : VARCHAR <<nullable>>
-    tag_2 : VARCHAR <<nullable>>
-    tag_3 : VARCHAR <<nullable>>
+  * quantite : DECIMAL(10,2) <<> 0>>
+    prix_unitaire_ht : DECIMAL(12,2) <<nullable, signé>>
+  * taux_tva : DECIMAL(5,2)
+  * type_poste : VARCHAR <<'prestation' | 'option' | 'remise' | 'frais'>>
+    cle_substitution : VARCHAR <<nullable, réservé>>
+    groupe_variante : VARCHAR <<nullable, réservé>>
+    tag_1 : VARCHAR <<nullable, réservé>>
+    tag_2 : VARCHAR <<nullable, réservé>>
+    tag_3 : VARCHAR <<nullable, réservé>>
+}
+
+entity "Echeance" as echeance {
+  * id_echeance : UUID / PK
+  --
+  * id_devis : UUID <<FK>>
+  * libelle : VARCHAR <<le jalon : acompte, solde...>>
+    pourcentage : DECIMAL(5,2) <<nullable : null = solde>>
+  * date_prevue : DATE
+  * precision_date : VARCHAR <<'mois' | 'jour'>>
 }
 
 entity "Scenario" as scenario {
   * id_scenario : UUID / PK
   --
+  * id_projet : UUID <<FK>>
   * libelle : VARCHAR
     description : TEXT <<nullable>>
+  * cree_le : TIMESTAMP
 }
 
-entity "ScenarioPoste" as scenario_poste {
+entity "ScenarioLot" as scenario_lot {
   * id_scenario : UUID <<FK, PK>>
-  * id_poste : UUID <<FK, PK>>
+  * id_lot : UUID <<FK, PK>>
   --
-    quantite : DECIMAL(10,2) <<default 1>>
-    montant_override : DECIMAL(12,2) <<nullable>>
+  * id_devis : UUID <<FK>>
 }
 
 entity "Financement" as financement {
   * id_financement : UUID / PK
   --
+  * id_projet : UUID <<FK>>
   * libelle : VARCHAR
     description : TEXT <<nullable>>
-  * budget : DECIMAL(12,2)
+  * cree_le : TIMESTAMP
 }
 
-entity "ScenarioFinancement" as scenario_financement {
-  * id_scenario : UUID <<FK, PK>>
-  * id_financement : UUID <<FK, PK>>
+entity "Versement" as versement {
+  * id_versement : UUID / PK
   --
+  * id_financement : UUID <<FK>>
+  * montant : DECIMAL(12,2) <<> 0>>
+  * date_prevue : DATE
+  * precision_date : VARCHAR <<'mois' | 'jour'>>
+}
+
+entity "Evenement" as evenement {
+  * id_evenement : UUID / PK
+  --
+  * entite_type : VARCHAR <<'projet' | 'devis' | 'scenario' | 'echeance' | 'versement'>>
+  * entite_id : UUID <<polymorphe, pas de FK>>
+  * etat : VARCHAR
+  * date_effet : DATE <<quand ça s'est réellement passé>>
+  * saisi_le : TIMESTAMP <<quand c'est saisi dans l'app>>
+    commentaire : TEXT <<nullable>>
+}
+
+package "Réservé : aucune story à ce jour" {
+  entity "ScenarioPoste" as scenario_poste {
+    * id_scenario : UUID <<FK, PK>>
+    * id_poste : UUID <<FK, PK>>
+    --
+      quantite : DECIMAL(10,2) <<default 1>>
+      montant_override_ht : DECIMAL(12,2) <<nullable>>
+  }
+
+  entity "ScenarioFinancement" as scenario_financement {
+    * id_scenario : UUID <<FK, PK>>
+    * id_financement : UUID <<FK, PK>>
+    --
+      montant_alloue : DECIMAL(12,2) <<nullable>>
+  }
 }
 
 utilisateur ||--o{ projet : "porte"
-projet ||--o{ devis : "reçoit"
-projet ||--o{ financement : "mobilise"
+projet ||--o{ lot : "se découpe en"
 projet ||--o{ scenario : "structure"
+projet ||--o{ financement : "mobilise"
+lot ||--o{ devis : "reçoit"
 devis ||--o{ poste : "regroupe"
+devis ||--o{ echeance : "se paie en"
+devis |o--o| devis : "révise"
+scenario ||--o{ scenario_lot : "couvre"
+lot ||--o{ scenario_lot : "est couvert dans"
+devis ||--o{ scenario_lot : "est chargé dans"
+financement ||--o{ versement : "se verse en"
 scenario ||--o{ scenario_poste : "sélectionne"
 poste ||--o{ scenario_poste : "est inclus dans"
-scenario ||--o{ scenario_financement : "mobilise"
+scenario ||--o{ scenario_financement : "affecte"
 financement ||--o{ scenario_financement : "finance"
 
+note bottom of evenement
+  **Table append-only** : jamais d'UPDATE ni de DELETE.
+  Une erreur se corrige par un nouvel événement.
+  Statut courant = dernier événement, trié par
+  date_effet, puis saisi_le, puis id_evenement.
+
+  **États par entite_type**
+  projet   : clos | rouvert | archive
+  devis    : recu (créé avec le devis)
+             accepte | refuse | annule (backlog)
+  scenario : preferentiel | non_preferentiel
+  echeance : payee (v1.1)
+  versement : recu (v1.1)
+end note
+
+note left of projet
+  **Date de fin des travaux, floue**
+  - année obligatoire, puis trimestre, mois, jour
+  - jamais plus précise que la précédente (RG-02)
+  - calculs : fin de la période (RG-01)
+end note
+
+note right of devis
+  **Estimation** (nature = 'estimation')
+  - un seul Poste, quantité 1
+  - cle_estimation obligatoire, unique par lot,
+    jamais modifiée
+  - prix_unitaire_ht null = « non chiffrée »,
+    renseignable une seule fois
+
+  **Devis** (nature = 'devis')
+  - entreprise et numero_identification obligatoires
+  - unicité (projet, entreprise, numéro),
+    contrôlée dans la logique métier
+  - date de réception = événement 'recu'
+  - modifiable tant que seul l'événement 'recu'
+    existe et qu'aucun ScenarioLot ne le charge (RG-06)
+
+  Contrainte d'unicité (id_devis, id_lot),
+  requise par la clé étrangère de ScenarioLot
+end note
+
+note right of poste
+  **Calculés, jamais stockés (RG-04)**
+  - montant ligne HT = quantite x prix_unitaire_ht
+  - remise : prix_unitaire_ht négatif
+  - TTC par ligne, taux propre à chaque poste
+  Les champs « réservé » n'ont pas de story.
+end note
+
+note right of echeance
+  **Montants calculés**
+  - TTC = pourcentage x TTC du devis
+  - solde : ligne unique à pourcentage null,
+    absorbe l'arrondi (RG-11)
+  - sans échéance : 100 % à la fin des travaux (RG-10)
+end note
+
+note right of scenario_lot
+  **Un seul devis par lot et par scénario (RG-07)**
+  - clé primaire (id_scenario, id_lot)
+  - clé étrangère composite (id_devis, id_lot)
+    vers Devis : le devis appartient au lot
+  - lot sans ligne = « non couvert »
+end note
+
+note left of scenario
+  **Statut calculé**
+  - préférentiel : dernier événement = 'preferentiel'
+  - en cours : sinon
+  - un seul préférentiel par projet (RG-09),
+    contrôlé dans la logique métier
+  - préférentiel = contenu verrouillé
+  - unicité (id_projet, libelle)
+end note
+
+note right of versement
+  **Montants positifs, TTC (RG-14)**
+  - total d'un financement = somme de ses versements
+  - tout versement déclaré est engagé (RG-12)
+end note
 @enduml
