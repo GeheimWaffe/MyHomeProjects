@@ -1,0 +1,9 @@
+[server]
+# Application locale : jamais accessible depuis le réseau.
+address = "127.0.0.1"
+port = 8501
+# Le lanceur ouvre lui-même le navigateur, une fois l'application prête.
+headless = true
+
+[browser]
+gatherUsageStats = false
