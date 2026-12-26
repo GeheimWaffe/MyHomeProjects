@@ -77,9 +77,7 @@ class TestCalculerLigne:
 
     def test_le_ht_est_arrondi_avant_la_tva(self):
         # 2,5 x 10,01 = 25,025 -> HT 25,03 ; TVA 10 % de 25,03 = 2,503 -> 2,50
-        assert calculer_ligne("2.5", "10.01", "10") == Montants(
-            d("25.03"), d("2.50"), d("27.53")
-        )
+        assert calculer_ligne("2.5", "10.01", "10") == Montants(d("25.03"), d("2.50"), d("27.53"))
 
     def test_la_tva_arrondit_le_demi_centime_vers_le_haut(self):
         # TVA 10 % de 0,05 = 0,005 -> 0,01

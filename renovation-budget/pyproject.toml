@@ -4,9 +4,11 @@ version = "0.1.0"
 description = "Budget de travaux : estimations, devis, scénarios, financements et synthèse de trésorerie."
 readme = "README.md"
 requires-python = ">=3.11"
-# Dépendances d'exécution : ajoutées au fil des modules qui les utilisent
-# (SQLAlchemy et Alembic pour l'adaptateur de persistance, Streamlit pour l'IHM).
-dependencies = []
+dependencies = [
+    "sqlalchemy>=2.0",   # adaptateur de persistance (ORM déclaratif)
+    "alembic>=1.13",     # migrations du schéma
+    "streamlit>=1.40",   # IHM
+]
 
 [dependency-groups]
 dev = [
@@ -25,7 +27,7 @@ packages = ["src/budget_travaux"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["src"]
+pythonpath = ["src", "tests"]
 addopts = "-ra"
 
 [tool.ruff]
@@ -106,6 +108,8 @@ forbidden_modules = ["sqlalchemy", "alembic"]
 [[tool.importlinter.contracts]]
 name = "L'IHM n'appelle que les services"
 type = "forbidden"
+# L'IHM peut atteindre le domaine *via* les services : seuls ses imports directs sont interdits.
+allow_indirect_imports = true
 source_modules = ["budget_travaux.ui"]
 forbidden_modules = [
     "budget_travaux.domain",

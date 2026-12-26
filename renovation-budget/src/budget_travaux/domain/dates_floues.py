@@ -127,9 +127,7 @@ class DateFloue:
             return date(self.annee, self.mois, calendar.monthrange(self.annee, self.mois)[1])
         if self.trimestre is not None:
             dernier_mois = self.trimestre * 3
-            return date(
-                self.annee, dernier_mois, calendar.monthrange(self.annee, dernier_mois)[1]
-            )
+            return date(self.annee, dernier_mois, calendar.monthrange(self.annee, dernier_mois)[1])
         return date(self.annee, 12, 31)
 
     def affichage(self) -> str:

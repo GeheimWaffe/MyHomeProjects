@@ -197,9 +197,11 @@ end note
 
 note right of poste
   **Calculés, jamais stockés (RG-04)**
-  - montant ligne HT = quantite x prix_unitaire_ht
+  - montant ligne HT = quantite x prix_unitaire_ht,
+    arrondi au centime
   - remise : prix_unitaire_ht négatif
-  - TTC par ligne, taux propre à chaque poste
+  - TVA de ligne = HT arrondi x taux, arrondie au centime
+  - TTC ligne = HT + TVA ; TTC devis = somme des lignes (RG-15)
   Les champs « réservé » n'ont pas de story.
 end note
 
@@ -233,5 +235,9 @@ note right of versement
   **Montants positifs, TTC (RG-14)**
   - total d'un financement = somme de ses versements
   - tout versement déclaré est engagé (RG-12)
+end note
+note left of lot
+  Unicité (id_projet, libelle),
+  sans tenir compte de la casse ni des espaces
 end note
 @enduml

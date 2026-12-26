@@ -15,6 +15,25 @@ uv run lint-imports    # règle de dépendance de l'architecture
 uv run ruff check .    # lint
 ```
 
+## Lancer l'application (développement)
+
+```bash
+uv run streamlit run src/budget_travaux/streamlit_app.py
+```
+
+Streamlit lit `.streamlit/config.toml` : l'application n'écoute que sur `127.0.0.1:8501`.
+La base et les journaux sont créés au premier lancement dans `~/.local/share/budget-travaux/`
+et `~/.local/state/budget-travaux/` (voir `.env.example` pour les changer).
+
+## Sauvegarde et restauration de la base
+
+```bash
+uv run python scripts/sauvegarder.py   # copie datée dans <données>/sauvegardes (30 conservées)
+uv run python scripts/restaurer.py     # restaure la plus récente (arrêter l'application avant)
+```
+
+La restauration conserve l'ancienne base à côté (`budget_avant-restauration_*.db`).
+
 ## Organisation du code
 
 ```
